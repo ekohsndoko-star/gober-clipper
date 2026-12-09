@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GOBER Clipper — Potong Klip Vertikal</title>
+<style>
+  :root{--bg:#0d0a1a;--card:#1a1430;--card2:#241b45;--txt:#f2efff;--mut:#a99fd6;--acc:#8b5cf6;--acc2:#22d3ee;--ok:#34d399;--bad:#f87171}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:14px;max-width:1100px;margin:0 auto}
+  h1{font-size:24px;letter-spacing:.5px}
+  h1 .g{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--mut);font-size:13px;margin:4px 0 14px}
+  .grid{display:grid;grid-template-columns:340px 1fr;gap:16px}
+  @media(max-width:760px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid #32265e;border-radius:14px;padding:14px;margin-bottom:14px}
+  .card h2{font-size:14px;text-transform:uppercase;letter-spacing:1px;color:var(--acc2);margin-bottom:10px}
+  label{display:block;font-size:12px;color:var(--mut);margin:10px 0 4px}
+  input[type=text],input[type=number],select,textarea{width:100%;background:var(--card2);border:1px solid #3d2f73;color:var(--txt);border-radius:8px;padding:9px;font-size:14px}
+  input[type=range]{width:100%;accent-color:var(--acc)}
+  input[type=color]{width:44px;height:34px;border:none;background:none;cursor:pointer}
+  .row{display:flex;gap:8px;align-items:center}
+  .row>*{flex:1}
+  .row .fix{flex:0 0 auto}
+  button{background:linear-gradient(90deg,var(--acc),#6d28d9);color:#fff;border:none;border-radius:10px;padding:11px 14px;font-size:14px;font-weight:600;cursor:pointer;width:100%}
+  button:hover{filter:brightness(1.15)}
+  button.ghost{background:var(--card2);border:1px solid #3d2f73}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .btns{display:flex;gap:8px;flex-wrap:wrap}
+  .btns button{width:auto;flex:1;padding:9px 6px;font-size:13px}
+  #drop{border:2px dashed #4c3a8f;border-radius:14px;padding:26px 12px;text-align:center;color:var(--mut);cursor:pointer;font-size:14px}
+  #drop.over{border-color:var(--acc2);color:var(--txt)}
+  #stage{width:100%;max-width:360px;margin:0 auto;display:block;border-radius:14px;background:#000;aspect-ratio:9/16}
+  #thumbs{display:flex;gap:6px;overflow-x:auto;padding:6px 0}
+  #thumbs img{height:74px;border-radius:8px;cursor:pointer;border:2px solid transparent;flex:0 0 auto}
+  #thumbs img:hover{border-color:var(--acc2)}
+  .hint{font-size:12px;color:var(--mut);margin-top:6px;line-height:1.5}
+  #status{font-size:13px;margin-top:10px;min-height:18px}
+  progress{width:100%;height:10px;accent-color:var(--acc2)}
+  .chk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--txt);margin-top:10px}
+  .chk input{width:18px;height:18px;accent-color:var(--acc)}
+  #out video{width:100%;max-width:360px;border-radius:14px;display:block;margin:10px auto}
+  a.dl{display:block;text-align:center;background:linear-gradient(90deg,#059669,var(--ok));color:#04150d;font-weight:700;border-radius:10px;padding:12px;text-decoration:none}
+</style>
+</head>
+<body>
+<h1>🎬 <span class="g">GOBER Clipper</span></h1>
+<p class="sub">Potong momen terbaik jadi klip vertikal 9:16 + hook teks. Semua diproses di perangkatmu, tanpa unggah ke server.</p>
+
+<div class="grid">
+  <div>
+    <div class="card">
+      <h2>1 · Video sumber</h2>
+      <div id="drop">📁 Ketuk / seret file video ke sini<br><span style="font-size:12px">MP4 / WebM / MOV</span></div>
+      <input type="file" id="file" accept="video/*" hidden>
+      <p class="hint" id="vinfo">Belum ada video.</p>
+      <div id="thumbs"></div>
+      <p class="hint">Ketuk gambar kecil untuk lompat ke detik itu (jadi titik mulai).</p>
+    </div>
+
+    <div class="card">
+      <h2>2 · Potong momen</h2>
+      <label>Mulai (detik): <b id="startVal">0.0</b></label>
+      <input type="range" id="start" min="0" max="10" step="0.1" value="0">
+      <label>Durasi klip (detik): <b id="durVal">20</b></label>
+      <input type="range" id="dur" min="5" max="60" step="1" value="20">
+      <div class="btns" style="margin-top:8px">
+        <button class="ghost" data-dur="15">15 dtk</button>
+        <button class="ghost" data-dur="20">20 dtk</button>
+        <button class="ghost" data-dur="30">30 dtk</button>
+      </div>
+      <label>Tata letak vertikal</label>
+      <select id="layout">
+        <option value="crop">Potong tengah (penuh layar)</option>
+        <option value="blur">Latar buram (gambar utuh)</option>
+        <option value="fit">Pas lebar (bar hitam)</option>
+      </select>
+      <label>Kecepatan</label>
+      <select id="speed">
+        <option value="1">1× normal</option>
+        <option value="1.25">1.25×</option>
+        <option value="1.5">1.5×</option>
+        <option value="0.75">0.75× slow-mo</option>
+      </select>
+      <label class="chk"><input type="checkbox" id="mute"> Matikan suara asli</label>
+      <label class="chk"><input type="checkbox" id="loopPrev" checked> Ulangi pratinjau potongan</label>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>Pratinjau 9:16</h2>
+      <canvas id="stage" width="540" height="960"></canvas>
+      <div class="btns" style="margin-top:10px">
+        <button id="playBtn" class="ghost">▶ Putar / Jeda</button>
+        <button id="restartBtn" class="ghost">⏮ Dari titik mulai</button>
+      </div>
+      <p class="hint" id="clock">0.0 / 0.0 dtk</p>
+    </div>
+
+    <div class="card">
+      <h2>3 · Hook teks (frame pertama!)</h2>
+      <label>Teks hook — Inggris, 6–10 kata</label>
+      <input type="text" id="hook" value="He brought an UMBRELLA to a gunfight ☂️" maxlength="70">
+      <div class="row">
+        <div><label>Posisi</label>
+          <select id="hookPos"><option value="top">Atas</option><option value="mid">Tengah</option><option value="bottom">Bawah</option></select></div>
+        <div><label>Ukuran</label>
+          <select id="hookSize"><option value="44">Sedang</option><option value="56" selected>Besar</option><option value="70">Raksasa</option></select></div>
+        <div class="fix"><label>Warna</label><input type="color" id="hookColor" value="#ffffff"></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="hookBg" checked> Latar gelap di belakang teks</label>
+      <label>Teks bawah (opsional, mis. nama hero/game)</label>
+      <input type="text" id="sub2" value="HUDSON — Overwatch Season 6" maxlength="60">
+    </div>
+
+    <div class="card">
+      <h2>4 · Ekspor</h2>
+      <button id="exportBtn" disabled>⬇ Buat klip (rekam potongan)</button>
+      <progress id="prog" value="0" max="100" hidden></progress>
+      <p id="status"></p>
+      <div id="out"></div>
+      <p class="hint">Ekspor merekam potongan secara real-time (klip 20 detik = ±20 detik proses). Jangan pindah tab selama merekam. Hasil MP4 bila perangkat mendukung, selain itu WebM.</p>
+    </div>
+
+    <div class="card">
+      <h2>5 · Judul + caption kampanye</h2>
+      <label>Judul Shorts</label>
+      <input type="text" id="title" value="Overwatch's NEW HERO Hudson is INSANE ☂️ #Shorts">
+      <label>Caption (hashtag wajib kampanye sudah termasuk)</label>
+      <textarea id="caption" rows="3">Hudson just changed Overwatch forever ☂️🔥
+#BlizzardPartner #Overwatch #Hudson #OverwatchSeason6 #Gaming</textarea>
+      <div class="btns" style="margin-top:8px">
+        <button class="ghost" id="copyTitle">Salin judul</button>
+        <button class="ghost" id="copyCap">Salin caption</button>
+      </div>
+      <p class="hint">Setelah posting, submit tautannya ke Content Rewards ≤30 menit. Jam terbaik penonton Amerika: 04.00–08.00 WIB.</p>
+    </div>
+  </div>
+</div>
+
+<video id="vid" playsinline crossorigin="anonymous" style="display:none"></video>
+
+<script>
+const $=id=>document.getElementById(id);
+const vid=$('vid'),stage=$('stage'),ctx=stage.getContext('2d');
+let loaded=false,exporting=false;
+
+function fmt(t){return t.toFixed(1)}
+function startT(){return parseFloat($('start').value)}
+function durT(){return parseFloat($('dur').value)}
+function endT(){return Math.min(vid.duration||0,startT()+durT())}
+
+$('drop').onclick=()=>$('file').click();
+$('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('over')};
+$('drop').ondragleave=()=>$('drop').classList.remove('over');
+$('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('over');if(e.dataTransfer.files[0])loadFile(e.dataTransfer.files[0])};
+$('file').onchange=e=>{if(e.target.files[0])loadFile(e.target.files[0])};
+
+function loadFile(f){
+  vid.src=URL.createObjectURL(f);
+  vid.onloadedmetadata=()=>{
+    loaded=true;
+    $('start').max=Math.max(0,vid.duration-1);
+    $('vinfo').textContent=`${f.name} · ${vid.videoWidth}×${vid.videoHeight} · ${fmt(vid.duration)} detik`;
+    $('exportBtn').disabled=false;
+    vid.currentTime=0; draw(); makeThumbs();
+  };
+}
+
+async function makeThumbs(){
+  const box=$('thumbs');box.innerHTML='';
+  const n=Math.min(24,Math.max(6,Math.floor(vid.duration/6)));
+  const c=document.createElement('canvas');c.width=90;c.height=160;
+  const x=c.getContext('2d');const keep=vid.currentTime;
+  for(let i=0;i<n;i++){
+    const t=(vid.duration*(i+0.5))/n;
+    await seek(t);
+    drawInto(x,90,160,'crop');
+    const img=document.createElement('img');
+    img.src=c.toDataURL('image/jpeg',.7);img.title=fmt(t)+' dtk';
+    img.onclick=()=>{$('start').value=t;syncLabels();vid.currentTime=t;draw()};
+    box.appendChild(img);
+  }
+  await seek(keep);draw();
+}
+function seek(t){return new Promise(r=>{const h=()=>{vid.removeEventListener('seeked',h);r()};vid.addEventListener('seeked',h);vid.currentTime=t;setTimeout(r,600)})}
+
+function drawInto(x,W,H,layout){
+  x.fillStyle='#000';x.fillRect(0,0,W,H);
+  if(!loaded||!vid.videoWidth)return;
+  const vw=vid.videoWidth,vh=vid.videoHeight,ar=vw/vh,tar=W/H;
+  if(layout==='crop'){
+    let sw,sh,sx,sy;
+    if(ar>tar){sh=vh;sw=vh*tar;sx=(vw-sw)/2;sy=0}else{sw=vw;sh=vw/tar;sx=0;sy=(vh-sh)/2}
+    x.drawImage(vid,sx,sy,sw,sh,0,0,W,H);
+  }else if(layout==='blur'){
+    x.save();x.filter='blur(28px) brightness(.65)';
+    const s=Math.max(W/vw,H/vh);x.drawImage(vid,(W-vw*s)/2,(H-vh*s)/2,vw*s,vh*s);x.restore();
+    const s2=W/vw;x.drawImage(vid,0,(H-vh*s2)/2,W,vh*s2);
+  }else{
+    const s=Math.min(W/vw,H/vh);x.drawImage(vid,(W-vw*s)/2,(H-vh*s)/2,vw*s,vh*s);
+  }
+}
+
+function wrapText(x,text,maxW){
+  const words=text.split(/\s+/),lines=[];let line='';
+  for(const w of words){
+    const test=line?line+' '+w:w;
+    if(x.measureText(test).width>maxW&&line){lines.push(line);line=w}else line=test;
+  }
+  if(line)lines.push(line);
+  return lines.slice(0,3);
+}
+
+function drawText(x,W,H){
+  const hook=$('hook').value.trim();
+  if(hook){
+    const size=parseInt($('hookSize').value)*(W/540);
+    x.font=`800 ${size}px system-ui,sans-serif`;
+    x.textAlign='center';x.textBaseline='middle';
+    const lines=wrapText(x,hook,W*0.88),lh=size*1.18,th=lines.length*lh;
+    const pos=$('hookPos').value;
+    let cy=pos==='top'?H*0.10+th/2:pos==='mid'?H/2:H*0.80;
+    if($('hookBg').checked){
+      const bw=Math.max(...lines.map(l=>x.measureText(l).width))+size*0.7;
+      x.fillStyle='rgba(0,0,0,.55)';
+      roundRect(x,(W-bw)/2,cy-th/2-size*0.22,bw,th+size*0.44,size*0.32);x.fill();
+    }
+    x.lineWidth=size/9;x.strokeStyle='#000';x.fillStyle=$('hookColor').value;
+    lines.forEach((l,i)=>{const y=cy-th/2+lh*(i+0.5);x.strokeText(l,W/2,y);x.fillText(l,W/2,y)});
+  }
+  const sub=$('sub2').value.trim();
+  if(sub){
+    const size=30*(W/540);
+    x.font=`700 ${size}px system-ui,sans-serif`;x.textAlign='center';x.textBaseline='middle';
+    x.lineWidth=size/8;x.strokeStyle='#000';x.fillStyle='#22d3ee';
+    x.strokeText(sub,W/2,H*0.935);x.fillText(sub,W/2,H*0.935);
+  }
+}
+function roundRect(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
+
+function draw(){drawInto(ctx,540,960,$('layout').value);drawText(ctx,540,960)}
+
+function loop(){
+  if(loaded){
+    if(!vid.paused&&$('loopPrev').checked&&vid.currentTime>=endT())vid.currentTime=startT();
+    draw();
+    $('clock').textContent=`${fmt(vid.currentTime)} / ${fmt(vid.duration||0)} dtk · potongan ${fmt(startT())}–${fmt(endT())} dtk`;
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+function syncLabels(){$('startVal').textContent=fmt(startT());$('durVal').textContent=durT()}
+$('start').oninput=()=>{syncLabels();if(loaded){vid.currentTime=startT();draw()}};
+$('dur').oninput=syncLabels;
+document.querySelectorAll('[data-dur]').forEach(b=>b.onclick=()=>{$('dur').value=b.dataset.dur;syncLabels()});
+['layout','hook','hookPos','hookSize','hookColor','hookBg','sub2'].forEach(id=>$(id).addEventListener('input',draw));
+$('speed').onchange=()=>vid.playbackRate=parseFloat($('speed').value);
+$('mute').onchange=()=>vid.muted=$('mute').checked;
+$('playBtn').onclick=()=>{if(!loaded)return;vid.paused?vid.play():vid.pause()};
+$('restartBtn').onclick=()=>{if(!loaded)return;vid.currentTime=startT();vid.play()};
+syncLabels();draw();
+
+$('copyTitle').onclick=()=>navigator.clipboard.writeText($('title').value).then(()=>$('status').textContent='Judul tersalin ✓');
+$('copyCap').onclick=()=>navigator.clipboard.writeText($('caption').value).then(()=>$('status').textContent='Caption tersalin ✓');
+
+$('exportBtn').onclick=async()=>{
+  if(!loaded||exporting)return;
+  exporting=true;$('exportBtn').disabled=true;$('out').innerHTML='';
+  const W=1080,H=1920;
+  const ec=document.createElement('canvas');ec.width=W;ec.height=H;
+  const ex=ec.getContext('2d');
+  const stream=ec.captureStream(30);
+  let actx=null;
+  if(!$('mute').checked){
+    try{
+      actx=new (window.AudioContext||window.webkitAudioContext)();
+      const src=actx.createMediaElementSource(vid);
+      const dest=actx.createMediaStreamDestination();
+      src.connect(dest);src.connect(actx.destination);
+      dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+    }catch(e){/* audio opsional */}
+  }
+  const mime=['video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm']
+    .find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m))||'';
+  const rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:12_000_000}:undefined);
+  const chunks=[];rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  const done=new Promise(r=>rec.onstop=r);
+  vid.pause();await seek(startT());
+  vid.playbackRate=parseFloat($('speed').value);
+  const total=(endT()-startT())/vid.playbackRate;
+  $('prog').hidden=false;$('status').textContent='Merekam klip… jangan pindah tab.';
+  rec.start(250);await vid.play();
+  const t0=performance.now();
+  await new Promise(resolve=>{
+    (function frame(){
+      drawInto(ex,W,H,$('layout').value);drawText(ex,W,H);
+      const el=(performance.now()-t0)/1000;
+      $('prog').value=Math.min(100,el/total*100);
+      if(vid.currentTime>=endT()||vid.ended||el>total+2){resolve();return}
+      requestAnimationFrame(frame);
+    })();
+  });
+  vid.pause();rec.stop();await done;
+  if(actx)actx.close();
+  const type=mime||'video/webm',ext=type.includes('mp4')?'mp4':'webm';
+  const blob=new Blob(chunks,{type});
+  const url=URL.createObjectURL(blob);
+  $('out').innerHTML=`<video src="${url}" controls playsinline></video>
+    <a class="dl" href="${url}" download="gober-klip.${ext}">⬇ Unduh klip (${(blob.size/1048576).toFixed(1)} MB · ${ext.toUpperCase()})</a>`;
+  $('status').textContent='Klip jadi ✓ Posting, lalu submit ke Content Rewards ≤30 menit.';
+  $('prog').hidden=true;exporting=false;$('exportBtn').disabled=false;
+};
+window.__clipper={draw,loadFile,version:'1.0'};
+</script>
+</body>
+</html>
